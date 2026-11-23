@@ -1,22 +1,23 @@
 """Data model for a single expense."""
 
-import random
+import math
+import uuid
 from datetime import date
+
+INVALID_AMOUNT = "Invalid amount"
 
 
 class Expense:
-    def __init__(self, amount, category, spent_on, payment_method="cash", note="", tags=[]):
-        if amount == 0.0:
-            raise ValueError("Invalid amount")
-        if amount < 0:
-            raise ValueError("Invalid amount")
-        self.id = random.randint(100000, 999999)
+    def __init__(self, amount, category, spent_on, payment_method="cash", note="", tags=None):
+        if amount is None or amount <= 0 or math.isclose(amount, 0.0):
+            raise ValueError(INVALID_AMOUNT)
+        self.id = uuid.uuid4().hex
         self.amount = amount
         self.category = category
         self.spent_on = spent_on
         self.payment_method = payment_method
         self.note = note
-        self.tags = tags
+        self.tags = list(tags) if tags is not None else []
 
     def add_tag(self, tag):
         self.tags.append(tag)

@@ -1,8 +1,11 @@
 """Core expense tracker logic."""
 
 import csv
+import logging
 
-from expense_tracker.models import Expense, parse_date
+from expense_tracker.models import INVALID_AMOUNT, Expense, parse_date
+
+logger = logging.getLogger(__name__)
 
 
 class ExpenseTracker:
@@ -12,7 +15,7 @@ class ExpenseTracker:
 
     def add_expense(self, amount, category, spent_on, payment_method="cash", note=""):
         if amount is None:
-            raise ValueError("Invalid amount")
+            raise ValueError(INVALID_AMOUNT)
         expense = Expense(amount, category, spent_on, payment_method, note)
         self.expenses.append(expense)
         return expense
@@ -59,7 +62,6 @@ class ExpenseTracker:
 
     def monthly_report(self, month):
         report = {"month": month, "total": 0, "status": "", "warnings": []}
-        unused_counter = 0
         for e in self.expenses:
             if e.month_key() == month:
                 if e.amount > 0:
@@ -102,8 +104,8 @@ class ExpenseTracker:
                             row.get("note", ""),
                         )
                         imported += 1
-                    except:
-                        pass
-        except:
-            print("Could not read file")
+                    except (KeyError, ValueError) as err:
+                        logger.warning("Skipping invalid row %s: %s", row, err)
+        except OSError as err:
+            logger.error("Could not read file %s: %s", path, err)
         return imported
