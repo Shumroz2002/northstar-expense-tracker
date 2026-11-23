@@ -33,3 +33,11 @@ def test_monthly_report_under_budget():
 def test_negative_amount_rejected():
     with pytest.raises(ValueError):
         ExpenseTracker().add_expense(-5, "food", date(2026, 11, 1))
+
+
+def test_total_has_no_float_drift():
+    # Independently tested risk: Sonar does not flag float money drift
+    t = ExpenseTracker()
+    for _ in range(3):
+        t.add_expense(0.1, "snacks", date(2026, 11, 1))
+    assert t.total() == 0.3

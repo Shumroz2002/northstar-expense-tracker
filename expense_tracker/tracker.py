@@ -7,6 +7,11 @@ from expense_tracker.models import INVALID_AMOUNT, Expense, parse_date
 
 logger = logging.getLogger(__name__)
 
+UNCATEGORIZED = "uncategorized"
+FIXED_CATEGORIES = {"rent", "utilities"}
+LARGE_EXPENSE_LIMIT = 500
+NEAR_BUDGET_RATIO = 0.9
+
 
 class ExpenseTracker:
     def __init__(self, monthly_budget=0):
@@ -21,73 +26,58 @@ class ExpenseTracker:
         return expense
 
     def total(self):
-        total = 0
-        for e in self.expenses:
-            total = total + e.amount
-        return total
+        # Round to cents: float addition drifts (0.1 + 0.2 != 0.3)
+        return round(sum(e.amount for e in self.expenses), 2)
 
     def category_summary(self):
-        summary = {}
-        for e in self.expenses:
-            key = e.category
-            if key is None or key == "":
-                key = "uncategorized"
-            key = key.strip().lower()
-            if key in summary:
-                summary[key]["count"] += 1
-                summary[key]["total"] += e.amount
-            else:
-                summary[key] = {"count": 1, "total": e.amount}
-        for key in summary:
-            summary[key]["total"] = round(summary[key]["total"], 2)
-            summary[key]["average"] = round(summary[key]["total"] / summary[key]["count"], 2)
-        return summary
+        return self._summarize_by(lambda e: e.category)
 
     def payment_method_summary(self):
+        return self._summarize_by(lambda e: e.payment_method)
+
+    def _summarize_by(self, key_func):
         summary = {}
         for e in self.expenses:
-            key = e.payment_method
-            if key is None or key == "":
-                key = "uncategorized"
-            key = key.strip().lower()
-            if key in summary:
-                summary[key]["count"] += 1
-                summary[key]["total"] += e.amount
-            else:
-                summary[key] = {"count": 1, "total": e.amount}
-        for key in summary:
-            summary[key]["total"] = round(summary[key]["total"], 2)
-            summary[key]["average"] = round(summary[key]["total"] / summary[key]["count"], 2)
+            key = (key_func(e) or UNCATEGORIZED).strip().lower()
+            entry = summary.setdefault(key, {"count": 0, "total": 0})
+            entry["count"] += 1
+            entry["total"] += e.amount
+        for entry in summary.values():
+            entry["total"] = round(entry["total"], 2)
+            entry["average"] = round(entry["total"] / entry["count"], 2)
         return summary
 
     def monthly_report(self, month):
-        report = {"month": month, "total": 0, "status": "", "warnings": []}
-        for e in self.expenses:
-            if e.month_key() == month:
-                if e.amount > 0:
-                    if e.category == "rent" or e.category == "utilities":
-                        report["total"] += e.amount
-                    else:
-                        if e.amount > 500:
-                            if e.note == "":
-                                report["warnings"].append("Large expense without note: " + str(e.amount))
-                                report["total"] += e.amount
-                            else:
-                                report["total"] += e.amount
-                        else:
-                            report["total"] += e.amount
-        if self.monthly_budget > 0:
-            if report["total"] > self.monthly_budget:
-                report["status"] = "over budget"
-            else:
-                if report["total"] > self.monthly_budget * 0.9:
-                    report["status"] = "near budget"
-                else:
-                    report["status"] = "under budget"
-        else:
-            report["status"] = "no budget"
-        report["total"] = round(report["total"], 2)
-        return report
+        month_expenses = [e for e in self.expenses if e.month_key() == month]
+        total = round(sum(e.amount for e in month_expenses), 2)
+        warnings = [
+            f"Large expense without note: {e.amount}"
+            for e in month_expenses
+            if self._needs_note(e)
+        ]
+        return {
+            "month": month,
+            "total": total,
+            "status": self._budget_status(total),
+            "warnings": warnings,
+        }
+
+    @staticmethod
+    def _needs_note(expense):
+        return (
+            expense.category not in FIXED_CATEGORIES
+            and expense.amount > LARGE_EXPENSE_LIMIT
+            and not expense.note
+        )
+
+    def _budget_status(self, total):
+        if self.monthly_budget <= 0:
+            return "no budget"
+        if total > self.monthly_budget:
+            return "over budget"
+        if total > self.monthly_budget * NEAR_BUDGET_RATIO:
+            return "near budget"
+        return "under budget"
 
     def import_csv(self, path):
         imported = 0
