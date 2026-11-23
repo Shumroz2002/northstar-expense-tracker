@@ -1,0 +1,6 @@
+amount,category,date,payment_method,note
+800,rent,2026-11-01,debit,November rent
+45.50,food,2026-11-03,debit,
+20,food,2026-11-09,cash,
+650,electronics,2026-11-12,credit,
+abc,food,2026-11-13,cash,bad row
