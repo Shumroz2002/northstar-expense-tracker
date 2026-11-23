@@ -82,14 +82,15 @@ class ExpenseTracker:
 
     @staticmethod
     def _safe_path(path, base_dir=None):
-        """Resolve path and refuse anything outside base_dir (path traversal guard)."""
-        base = os.path.realpath(base_dir or os.getcwd())
-        resolved = os.path.realpath(os.path.join(base, path))
-        if os.path.commonpath([base, resolved]) != base:
-            raise ValueError(f"Refusing to read file outside {base}")
-        if not resolved.lower().endswith(".csv"):
+        """Only allow a plain .csv file name inside base_dir (path traversal guard)."""
+        raw = os.fspath(path)
+        name = os.path.basename(raw)
+        if name != raw or name in ("", ".", ".."):
+            raise ValueError("Refusing path with directory parts: use a file name only")
+        if not name.lower().endswith(".csv"):
             raise ValueError("Only .csv files can be imported")
-        return resolved
+        base = os.path.realpath(base_dir or os.getcwd())
+        return os.path.join(base, name)
 
     def import_csv(self, path, base_dir=None):
         imported = 0

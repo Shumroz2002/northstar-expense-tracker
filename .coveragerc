@@ -1,0 +1,9 @@
+[run]
+include = expense_tracker/*
+branch = true
+relative_files = true
+
+[report]
+show_missing = true
+exclude_also =
+    if __name__ == .__main__.:

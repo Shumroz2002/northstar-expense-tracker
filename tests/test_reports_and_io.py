@@ -55,7 +55,7 @@ def test_none_amount_rejected():
 
 def test_import_csv_skips_bad_rows(csv_file):
     t = ExpenseTracker()
-    assert t.import_csv(csv_file, base_dir=csv_file.parent) == 3
+    assert t.import_csv(csv_file.name, base_dir=csv_file.parent) == 3
     assert t.total() == 1495.5
 
 
@@ -90,4 +90,9 @@ def test_import_rejects_non_csv(tmp_path):
 def test_cli_reports_unsafe_path(tmp_path, capsys, monkeypatch):
     monkeypatch.chdir(tmp_path)
     assert main(["../outside.csv", "2026-11"]) == 2
-    assert "Refusing" in capsys.readouterr().out
+    assert "directory parts" in capsys.readouterr().out
+
+
+def test_import_rejects_absolute_path(csv_file):
+    with pytest.raises(ValueError):
+        ExpenseTracker().import_csv(str(csv_file), base_dir=csv_file.parent)

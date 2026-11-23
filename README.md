@@ -11,7 +11,7 @@ import them from CSV, and get category, payment-method and monthly budget report
 
 ```bash
 pip install --require-hashes -r requirements-dev.lock
-pytest --cov=expense_tracker --cov-report=xml --cov-report=term
+pytest --cov --cov-report=xml --cov-report=term
 ```
 
 ## Run the CLI
