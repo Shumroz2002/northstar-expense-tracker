@@ -55,16 +55,17 @@ def test_none_amount_rejected():
 
 def test_import_csv_skips_bad_rows(csv_file):
     t = ExpenseTracker()
-    assert t.import_csv(csv_file) == 3
+    assert t.import_csv(csv_file, base_dir=csv_file.parent) == 3
     assert t.total() == 1495.5
 
 
 def test_import_missing_file_returns_zero(tmp_path):
-    assert ExpenseTracker().import_csv(tmp_path / "missing.csv") == 0
+    assert ExpenseTracker().import_csv("missing.csv", base_dir=tmp_path) == 0
 
 
-def test_cli_prints_report(csv_file, capsys):
-    assert main([str(csv_file), "2026-11", "1000"]) == 0
+def test_cli_prints_report(csv_file, capsys, monkeypatch):
+    monkeypatch.chdir(csv_file.parent)
+    assert main(["expenses.csv", "2026-11", "1000"]) == 0
     out = capsys.readouterr().out
     assert "Imported 3 expenses" in out
     assert "over budget" in out
@@ -74,3 +75,19 @@ def test_cli_prints_report(csv_file, capsys):
 def test_cli_usage_message(capsys):
     assert main([]) == 1
     assert "Usage" in capsys.readouterr().out
+
+
+def test_import_rejects_path_traversal(tmp_path):
+    with pytest.raises(ValueError):
+        ExpenseTracker().import_csv("../../etc/passwd.csv", base_dir=tmp_path)
+
+
+def test_import_rejects_non_csv(tmp_path):
+    with pytest.raises(ValueError):
+        ExpenseTracker().import_csv("notes.txt", base_dir=tmp_path)
+
+
+def test_cli_reports_unsafe_path(tmp_path, capsys, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    assert main(["../outside.csv", "2026-11"]) == 2
+    assert "Refusing" in capsys.readouterr().out

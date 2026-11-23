@@ -12,7 +12,11 @@ def main(argv=None):
         return 1
     budget = float(argv[2]) if len(argv) > 2 else 0
     tracker = ExpenseTracker(budget)
-    count = tracker.import_csv(argv[0])
+    try:
+        count = tracker.import_csv(argv[0])
+    except ValueError as err:
+        print(f"Error: {err}")
+        return 2
     report = tracker.monthly_report(argv[1])
     print(f"Imported {count} expenses")
     print(f"{report['month']}: {report['total']} ({report['status']})")

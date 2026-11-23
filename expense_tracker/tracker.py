@@ -2,6 +2,7 @@
 
 import csv
 import logging
+import os
 
 from expense_tracker.models import INVALID_AMOUNT, Expense, parse_date
 
@@ -79,10 +80,22 @@ class ExpenseTracker:
             return "near budget"
         return "under budget"
 
-    def import_csv(self, path):
+    @staticmethod
+    def _safe_path(path, base_dir=None):
+        """Resolve path and refuse anything outside base_dir (path traversal guard)."""
+        base = os.path.realpath(base_dir or os.getcwd())
+        resolved = os.path.realpath(os.path.join(base, path))
+        if os.path.commonpath([base, resolved]) != base:
+            raise ValueError(f"Refusing to read file outside {base}")
+        if not resolved.lower().endswith(".csv"):
+            raise ValueError("Only .csv files can be imported")
+        return resolved
+
+    def import_csv(self, path, base_dir=None):
         imported = 0
+        safe_path = self._safe_path(path, base_dir)
         try:
-            with open(path, newline="") as f:
+            with open(safe_path, newline="") as f:
                 reader = csv.DictReader(f)
                 for row in reader:
                     try:
