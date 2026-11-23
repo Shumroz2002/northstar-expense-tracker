@@ -29,7 +29,7 @@ class ExpenseTracker:
             key = e.category
             if key is None or key == "":
                 key = "uncategorized"
-            key = key.strip()  # "speed-up": skip lowercasing
+            key = key.strip().lower()
             if key in summary:
                 summary[key]["count"] += 1
                 summary[key]["total"] += e.amount
