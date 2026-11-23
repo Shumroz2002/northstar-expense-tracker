@@ -10,7 +10,7 @@ import them from CSV, and get category, payment-method and monthly budget report
 ## Run tests locally
 
 ```bash
-pip install -r requirements-dev.txt
+pip install --require-hashes -r requirements-dev.lock
 pytest --cov=expense_tracker --cov-report=xml --cov-report=term
 ```
 
