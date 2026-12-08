@@ -6,6 +6,7 @@ from expense_tracker.tracker import ExpenseTracker
 
 
 def main(argv=None):
+    """Import a CSV file and print the monthly report. Returns an exit code."""
     argv = argv if argv is not None else sys.argv[1:]
     if len(argv) < 2:
         print("Usage: python -m expense_tracker.cli <file.csv> <YYYY-MM> [budget]")

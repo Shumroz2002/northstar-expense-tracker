@@ -15,11 +15,14 @@ NEAR_BUDGET_RATIO = 0.9
 
 
 class ExpenseTracker:
+    """Stores expenses and produces summaries and monthly budget reports."""
+
     def __init__(self, monthly_budget=0):
         self.expenses = []
         self.monthly_budget = monthly_budget
 
     def add_expense(self, amount, category, spent_on, payment_method="cash", note=""):
+        """Create an expense, store it and return it."""
         if amount is None:
             raise ValueError(INVALID_AMOUNT)
         expense = Expense(amount, category, spent_on, payment_method, note)
@@ -27,13 +30,16 @@ class ExpenseTracker:
         return expense
 
     def total(self):
+        """Return the sum of all expenses, rounded to cents."""
         # Round to cents: float addition drifts (0.1 + 0.2 != 0.3)
         return round(sum(e.amount for e in self.expenses), 2)
 
     def category_summary(self):
+        """Return total spent per category."""
         return self._summarize_by(lambda e: e.category)
 
     def payment_method_summary(self):
+        """Return total spent per payment method."""
         return self._summarize_by(lambda e: e.payment_method)
 
     def _summarize_by(self, key_func):
@@ -49,6 +55,7 @@ class ExpenseTracker:
         return summary
 
     def monthly_report(self, month):
+        """Return the total, budget status and warnings for one month."""
         month_expenses = [e for e in self.expenses if e.month_key() == month]
         total = round(sum(e.amount for e in month_expenses), 2)
         warnings = [
@@ -93,10 +100,11 @@ class ExpenseTracker:
         return os.path.join(base, name)
 
     def import_csv(self, path, base_dir=None):
+        """Import expenses from a CSV file and return how many were added."""
         imported = 0
         safe_path = self._safe_path(path, base_dir)
         try:
-            with open(safe_path, newline="") as f:
+            with open(safe_path, newline="", encoding="utf-8") as f:
                 reader = csv.DictReader(f)
                 for row in reader:
                     try:

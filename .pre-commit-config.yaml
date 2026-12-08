@@ -1,0 +1,21 @@
+# pre-commit runs these checks automatically on every "git commit".
+# If any check fails, the commit is blocked until the problem is fixed.
+repos:
+  # Basic file hygiene checks
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v6.0.0
+    hooks:
+      - id: trailing-whitespace
+      - id: end-of-file-fixer
+      - id: check-yaml
+      - id: check-added-large-files
+
+  # Pylint on the application code (uses the Pylint installed on this machine)
+  - repo: local
+    hooks:
+      - id: pylint
+        name: pylint
+        entry: python -m pylint
+        language: system
+        types: [python]
+        files: ^expense_tracker/

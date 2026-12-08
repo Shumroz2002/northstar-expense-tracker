@@ -1,0 +1,11 @@
+[MAIN]
+# Northstar Expense Tracker - Pylint configuration
+
+[DESIGN]
+# Expense is a data record with 6 fields (amount, category, date,
+# payment method, note, tags), so allow 6 arguments instead of 5.
+max-args=6
+max-positional-arguments=6
+
+[FORMAT]
+max-line-length=100

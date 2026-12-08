@@ -8,6 +8,8 @@ INVALID_AMOUNT = "Invalid amount"
 
 
 class Expense:
+    """A single expense with amount, category, date, payment method and tags."""
+
     def __init__(self, amount, category, spent_on, payment_method="cash", note="", tags=None):
         if amount is None or amount <= 0 or math.isclose(amount, 0.0):
             raise ValueError(INVALID_AMOUNT)
@@ -20,9 +22,11 @@ class Expense:
         self.tags = list(tags) if tags is not None else []
 
     def add_tag(self, tag):
+        """Attach a tag to this expense."""
         self.tags.append(tag)
 
     def month_key(self):
+        """Return the month of this expense as YYYY-MM."""
         return self.spent_on.strftime("%Y-%m")
 
     def __repr__(self):
@@ -30,5 +34,6 @@ class Expense:
 
 
 def parse_date(text):
+    """Convert a YYYY-MM-DD string into a date object."""
     year, month, day = text.split("-")
     return date(int(year), int(month), int(day))
