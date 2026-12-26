@@ -34,7 +34,7 @@ WARNING: Large expense without note: 650.0
 | `report 2026-11 --by method` | Budget status and breakdown for a month |
 | `export backup.csv` | Save everything to a new CSV |
 
-Data goes in `northstar.db`. Use `--db other.db` before the command to change that.
+Data goes in `northstar.db` in the folder you run it from.
 
 ## How it is organised
 
