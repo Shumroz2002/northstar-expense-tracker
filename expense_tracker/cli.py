@@ -3,7 +3,6 @@
 import argparse
 import csv
 import math
-import os
 import sqlite3
 import sys
 from collections import Counter
@@ -13,7 +12,7 @@ from expense_tracker.models import Expense
 from expense_tracker.storage import ExpenseStore
 from expense_tracker.tracker import ExpenseTracker
 
-DEFAULT_DB = "northstar.db"
+DB_FILE = "northstar.db"
 SHORT_ID = 8
 
 
@@ -117,8 +116,6 @@ def cmd_export(store, args):
 def build_parser():
     """Describe every command and its options."""
     parser = argparse.ArgumentParser(prog="northstar", description="Track personal expenses")
-    parser.add_argument("--db", default=os.environ.get("NORTHSTAR_DB", DEFAULT_DB),
-                        help=f"database file (default: {DEFAULT_DB})")
     commands = parser.add_subparsers(required=True, metavar="command")
 
     def command(name, handler):
@@ -153,7 +150,7 @@ def main(argv=None):
     """Run one command. Returns 0 on success and 2 on a user error."""
     args = build_parser().parse_args(argv)
     try:
-        with ExpenseStore(args.db) as store:
+        with ExpenseStore(DB_FILE) as store:
             args.handler(store, args)
     except (ValueError, OSError, sqlite3.Error) as err:
         print(f"Error: {err}", file=sys.stderr)
