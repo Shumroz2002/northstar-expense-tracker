@@ -73,7 +73,7 @@ class ExpenseTracker:
     @staticmethod
     def _needs_note(expense):
         return (
-            expense.category not in FIXED_CATEGORIES
+            expense.category.strip().lower() not in FIXED_CATEGORIES
             and expense.amount > LARGE_EXPENSE_LIMIT
             and not expense.note
         )
@@ -100,24 +100,24 @@ class ExpenseTracker:
         return os.path.join(base, name)
 
     def import_csv(self, path, base_dir=None):
-        """Import expenses from a CSV file and return how many were added."""
+        """Import expenses from a CSV file and return how many were added.
+
+        Invalid rows are skipped with a warning. A missing file raises OSError.
+        """
         imported = 0
         safe_path = self._safe_path(path, base_dir)
-        try:
-            with open(safe_path, newline="", encoding="utf-8") as f:
-                reader = csv.DictReader(f)
-                for row in reader:
-                    try:
-                        self.add_expense(
-                            float(row["amount"]),
-                            row["category"],
-                            parse_date(row["date"]),
-                            row.get("payment_method", "cash"),
-                            row.get("note", ""),
-                        )
-                        imported += 1
-                    except (KeyError, ValueError) as err:
-                        logger.warning("Skipping invalid row %s: %s", row, err)
-        except OSError as err:
-            logger.error("Could not read file %s: %s", path, err)
+        with open(safe_path, newline="", encoding="utf-8") as f:
+            for row in csv.DictReader(f):
+                try:
+                    self.add_expense(
+                        float(row["amount"]),
+                        row["category"],
+                        parse_date(row["date"]),
+                        row.get("payment_method") or "cash",
+                        row.get("note") or "",
+                    )
+                    imported += 1
+                # Short rows give None values, which raise TypeError or AttributeError
+                except (KeyError, ValueError, TypeError, AttributeError) as err:
+                    logger.warning("Skipping invalid row %s: %s", row, err)
         return imported

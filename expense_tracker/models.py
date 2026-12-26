@@ -11,7 +11,7 @@ class Expense:
     """A single expense with amount, category, date, payment method and tags."""
 
     def __init__(self, amount, category, spent_on, payment_method="cash", note="", tags=None):
-        if amount is None or amount <= 0 or math.isclose(amount, 0.0):
+        if amount is None or not math.isfinite(amount) or round(amount, 2) <= 0:
             raise ValueError(INVALID_AMOUNT)
         self.id = uuid.uuid4().hex
         self.amount = amount
