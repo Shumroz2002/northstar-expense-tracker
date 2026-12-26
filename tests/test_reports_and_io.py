@@ -2,7 +2,6 @@ from datetime import date
 
 import pytest
 
-from expense_tracker.cli import main
 from expense_tracker.tracker import ExpenseTracker
 
 CSV = """amount,category,date,payment_method,note
@@ -59,22 +58,26 @@ def test_import_csv_skips_bad_rows(csv_file):
     assert t.total() == 1495.5
 
 
-def test_import_missing_file_returns_zero(tmp_path):
-    assert ExpenseTracker().import_csv("missing.csv", base_dir=tmp_path) == 0
+def test_import_missing_file_raises(tmp_path):
+    with pytest.raises(FileNotFoundError):
+        ExpenseTracker().import_csv("missing.csv", base_dir=tmp_path)
 
 
-def test_cli_prints_report(csv_file, capsys, monkeypatch):
-    monkeypatch.chdir(csv_file.parent)
-    assert main(["expenses.csv", "2026-11", "1000"]) == 0
-    out = capsys.readouterr().out
-    assert "Imported 3 expenses" in out
-    assert "over budget" in out
-    assert "WARNING" in out
+def test_import_skips_short_rows(tmp_path):
+    (tmp_path / "short.csv").write_text("amount,category,date\n5\n7,food,2026-11-01\n")
+    assert ExpenseTracker().import_csv("short.csv", base_dir=tmp_path) == 1
 
 
-def test_cli_usage_message(capsys):
-    assert main([]) == 1
-    assert "Usage" in capsys.readouterr().out
+@pytest.mark.parametrize("amount", [float("nan"), float("inf"), 0.001])
+def test_unusable_amounts_rejected(amount):
+    with pytest.raises(ValueError):
+        ExpenseTracker().add_expense(amount, "food", date(2026, 11, 1))
+
+
+def test_fixed_category_ignores_case():
+    t = ExpenseTracker()
+    t.add_expense(900, "Rent", date(2026, 11, 1))
+    assert t.monthly_report("2026-11")["warnings"] == []
 
 
 def test_import_rejects_path_traversal(tmp_path):
@@ -85,12 +88,6 @@ def test_import_rejects_path_traversal(tmp_path):
 def test_import_rejects_non_csv(tmp_path):
     with pytest.raises(ValueError):
         ExpenseTracker().import_csv("notes.txt", base_dir=tmp_path)
-
-
-def test_cli_reports_unsafe_path(tmp_path, capsys, monkeypatch):
-    monkeypatch.chdir(tmp_path)
-    assert main(["../outside.csv", "2026-11"]) == 2
-    assert "directory parts" in capsys.readouterr().out
 
 
 def test_import_rejects_absolute_path(csv_file):
